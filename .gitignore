@@ -1,0 +1,36 @@
+# Secrets and local fixtures
+.env
+*.local
+apps/phone/config/dev_account.json
+
+# Local tooling
+.tools/
+
+# Rust
+services/calld/target/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+**/pubspec.lock
+apps/phone/.flutter-plugins
+apps/phone/.flutter-plugins-dependencies
+
+# Data volumes
+deploy/asterisk/data/
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local databases
+*.db

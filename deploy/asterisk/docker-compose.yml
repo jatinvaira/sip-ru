@@ -1,0 +1,57 @@
+services:
+  asterisk:
+    image: andrius/asterisk:20
+    container_name: family-sip-asterisk
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - EXTERNAL_IP=${EXTERNAL_IP}
+    volumes:
+      - ./asterisk/etc:/etc/asterisk:ro
+      - ./data:/var/lib/asterisk
+    ports:
+      # SIP — bind to LAN only by setting COMPOSE variable or override in override file
+      - "${SIP_BIND:-0.0.0.0}:5060:5060/udp"
+      - "${SIP_BIND:-0.0.0.0}:5060:5060/tcp"
+      - "${RTP_START:-10000}-${RTP_END:-10100}:${RTP_START:-10000}-${RTP_END:-10100}/udp"
+    networks:
+      - sip_internal
+    # ARI 8088 is NOT published to host — calld reaches asterisk on this network
+
+  calld:
+    build:
+      context: ../../services/calld
+      dockerfile: Dockerfile
+    container_name: family-sip-calld
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=sqlite:///data/calld.db?mode=rwc
+      - REALTIME_DB_PATH=/var/lib/asterisk/realtime.sqlite3
+      - ARI_URL=http://asterisk:8088/ari
+      - ARI_USER=${ARI_USER}
+      - ARI_PASSWORD=${ARI_PASSWORD}
+      - AMI_HOST=asterisk
+      - AMI_PORT=5038
+      - AMI_USER=${AMI_USER:-calld}
+      - AMI_SECRET=${AMI_SECRET:-changeme-ami}
+      - BIND_ADDR=0.0.0.0:8090
+      - RUST_LOG=info
+    volumes:
+      - calld-data:/data
+      - ./data:/var/lib/asterisk:rw
+    ports:
+      - "${CALLD_BIND:-127.0.0.1}:8090:8090"
+    networks:
+      - sip_internal
+    depends_on:
+      - asterisk
+
+networks:
+  sip_internal:
+    driver: bridge
+
+volumes:
+  calld-data:
