@@ -1,0 +1,9 @@
+{
+  "username": "5150646",
+  "password": "5150646",
+  "domain": "192.168.253.228",
+  "port": 5060,
+  "transport": "udp",
+  "display_name": "Family Phone",
+  "calld_base_url": "http://127.0.0.1:8090"
+}

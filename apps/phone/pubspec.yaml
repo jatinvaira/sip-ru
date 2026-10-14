@@ -1,0 +1,27 @@
+name: family_sip_phone
+description: Family SIP softphone
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sip_controller:
+    path: ../../packages/sip_controller
+  linphone_flutter_plugin:
+    path: ../../packages/linphone_flutter_plugin
+  flutter_secure_storage: ^9.2.4
+  http: ^1.2.2
+  web_socket_channel: ^3.0.1
+  intl: ^0.20.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
