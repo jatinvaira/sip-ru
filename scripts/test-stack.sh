@@ -32,14 +32,17 @@ except Exception as e:
 PY
 fi
 
-echo "== SIP OPTIONS (known-good PBX) =="
-python3 <<'PY'
-import socket
+if [[ -n "${KNOWN_PBX_IP:-}" ]]; then
+  echo "== SIP OPTIONS (known-good PBX) =="
+  KNOWN_PBX_IP="$KNOWN_PBX_IP" KNOWN_PBX_EXT="${KNOWN_PBX_EXT:-1001}" python3 <<'PY'
+import os, socket
+ip = os.environ["KNOWN_PBX_IP"]
+ext = os.environ["KNOWN_PBX_EXT"]
 msg = (
-    "OPTIONS sip:5150646@192.168.253.228 SIP/2.0\r\n"
+    f"OPTIONS sip:{ext}@{ip} SIP/2.0\r\n"
     "Via: SIP/2.0/UDP 127.0.0.1:5062;branch=z9hG4bKtest\r\n"
     "Max-Forwards: 70\r\n"
-    "To: <sip:5150646@192.168.253.228>\r\n"
+    f"To: <sip:{ext}@{ip}>\r\n"
     "From: <sip:test@127.0.0.1>;tag=1\r\n"
     "Call-ID: test@127.0.0.1\r\n"
     "CSeq: 1 OPTIONS\r\n"
@@ -48,9 +51,10 @@ msg = (
 ).encode()
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.settimeout(3)
-s.sendto(msg, ("192.168.253.228", 5060))
+s.sendto(msg, (ip, 5060))
 print(s.recv(4096).decode(errors="replace").split("\r\n")[0])
 PY
+fi
 
 echo "== calld health =="
 curl -sf "$BASE/health" | python3 -m json.tool

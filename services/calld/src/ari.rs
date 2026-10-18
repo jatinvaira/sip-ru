@@ -1,5 +1,6 @@
 use crate::state::AppState;
 use chrono::Utc;
+use futures_util::StreamExt;
 use serde_json::Value;
 use sqlx::SqlitePool;
 use uuid::Uuid;
@@ -7,53 +8,61 @@ use uuid::Uuid;
 pub fn spawn_listener(state: std::sync::Arc<AppState>) {
     tokio::spawn(async move {
         loop {
-            if let Err(e) = poll_ari_events(state.clone()).await {
-                tracing::warn!("ari loop ended: {e}");
+            if let Err(e) = stream_ari_events(state.clone()).await {
+                tracing::warn!("ari stream ended: {e}");
             }
             tokio::time::sleep(std::time::Duration::from_secs(5)).await;
         }
     });
 }
 
-async fn poll_ari_events(state: std::sync::Arc<AppState>) -> anyhow::Result<()> {
-    let client = reqwest::Client::new();
-    register_stasis_app(&client, &state).await?;
-    loop {
-        let resp = client
-            .get(format!(
-                "{}/applications/calld/events",
-                state.config.ari_url.trim_end_matches('/')
-            ))
-            .basic_auth(&state.config.ari_user, Some(&state.config.ari_password))
-            .timeout(std::time::Duration::from_secs(30))
-            .send()
-            .await;
-        match resp {
-            Ok(r) if r.status().is_success() => {
-                if let Ok(events) = r.json::<Vec<Value>>().await {
-                    for ev in events {
-                        handle_event(&state.pool, &state.events, &ev).await;
-                    }
-                }
-            }
-            Ok(r) => tracing::debug!("ari poll status {}", r.status()),
-            Err(e) => tracing::debug!("ari poll error: {e}"),
+/// ARI events are a websocket, not a REST poll: the old code GET-polled
+/// /applications/calld/events (which doesn't exist) every 2s forever.
+/// subscribeAll delivers channel events even though our dialplan never
+/// puts channels into a Stasis app.
+async fn stream_ari_events(state: std::sync::Arc<AppState>) -> anyhow::Result<()> {
+    let http_base = state.config.ari_url.trim_end_matches('/');
+    let ws_base = http_base
+        .replacen("https://", "wss://", 1)
+        .replacen("http://", "ws://", 1);
+    // ARI base already ends in /ari; events live at /ari/events.
+    let url = format!("{ws_base}/events?app=calld&subscribeAll=true");
+
+    let credentials = base64_encode(&format!(
+        "{}:{}",
+        state.config.ari_user, state.config.ari_password
+    ));
+    let request = tokio_tungstenite::tungstenite::http::Request::builder()
+        .uri(&url)
+        .header("Authorization", format!("Basic {credentials}"))
+        .header("Host", "asterisk")
+        .header("Connection", "Upgrade")
+        .header("Upgrade", "websocket")
+        .header("Sec-WebSocket-Version", "13")
+        .header(
+            "Sec-WebSocket-Key",
+            tokio_tungstenite::tungstenite::handshake::client::generate_key(),
+        )
+        .body(())?;
+
+    let (mut socket, _) = tokio_tungstenite::connect_async(request).await?;
+    tracing::info!("ARI event stream connected");
+    while let Some(msg) = socket.next().await {
+        let msg = msg?;
+        if !msg.is_text() {
+            continue;
         }
-        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        let text = msg.into_text()?;
+        if let Ok(ev) = serde_json::from_str::<Value>(&text) {
+            handle_event(&state.pool, &state.events, &ev).await;
+        }
     }
+    Ok(())
 }
 
-async fn register_stasis_app(client: &reqwest::Client, state: &AppState) -> anyhow::Result<()> {
-    let _ = client
-        .post(format!(
-            "{}/applications/calld/subscription",
-            state.config.ari_url.trim_end_matches('/')
-        ))
-        .basic_auth(&state.config.ari_user, Some(&state.config.ari_password))
-        .json(&serde_json::json!({ "eventSource": "channel:" }))
-        .send()
-        .await;
-    Ok(())
+fn base64_encode(input: &str) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(input.as_bytes())
 }
 
 async fn handle_event(
@@ -84,18 +93,27 @@ fn channel_meta(ev: &Value) -> (String, String, String) {
         .and_then(|v| v.as_str())
         .unwrap_or("unknown")
         .to_string();
-    let name = channel
-        .and_then(|c| c.get("name"))
+    // Prefer the dialplan extension (the actual callee); the channel
+    // name's endpoint is the *caller's* device for inbound channels.
+    let callee = channel
+        .and_then(|c| c.get("dialplan"))
+        .and_then(|d| d.get("exten"))
         .and_then(|v| v.as_str())
-        .unwrap_or("");
-    let callee = name
-        .split('/')
-        .nth(1)
-        .unwrap_or("unknown")
-        .split('-')
-        .next()
-        .unwrap_or("unknown")
-        .to_string();
+        .filter(|s| !s.is_empty() && *s != "s")
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            let name = channel
+                .and_then(|c| c.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            name.split('/')
+                .nth(1)
+                .unwrap_or("unknown")
+                .split('-')
+                .next()
+                .unwrap_or("unknown")
+                .to_string()
+        });
     (unique_id, caller, callee)
 }
 
@@ -153,6 +171,10 @@ async fn reconcile_channel_ended(pool: &SqlitePool, ev: &Value) {
         VALUES (?, ?, ?, ?, ?, ?, 'ended', 0)
         ON CONFLICT(unique_id) DO UPDATE SET
           ended_at = excluded.ended_at,
+          disposition = CASE
+            WHEN call_records.answered_at IS NOT NULL THEN 'answered'
+            ELSE 'no_answer'
+          END,
           duration_secs = CASE
             WHEN call_records.answered_at IS NOT NULL THEN
               CAST((julianday(excluded.ended_at) - julianday(call_records.answered_at)) * 86400 AS INTEGER)

@@ -459,8 +459,11 @@ async fn presence(
         .await?;
     let mut out = Vec::new();
     for (id,) in exts {
+        // Registration lives in ps_contacts (created by REGISTER), not
+        // ps_endpoints (provisioned) — checking endpoints reported every
+        // provisioned extension as registered forever.
         let registered = sqlx::query(
-            "SELECT 1 FROM ps_endpoints WHERE id = ? LIMIT 1",
+            "SELECT 1 FROM ps_contacts WHERE endpoint = ? LIMIT 1",
         )
         .bind(&id)
         .fetch_optional(&pool)
@@ -581,6 +584,13 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>, user: User) {
             }
             ev = rx.recv() => {
                 if let Ok(payload) = ev {
+                    // ARI call events are admin-only; house mode changes
+                    // go to everyone. Don't leak other members' call
+                    // activity to every connected phone.
+                    let is_house = payload.contains("\"house_mode\"");
+                    if user.role != UserRole::Admin && !is_house {
+                        continue;
+                    }
                     if socket.send(Message::Text(payload.into())).await.is_err() {
                         break;
                     }

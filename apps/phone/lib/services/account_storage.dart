@@ -118,6 +118,15 @@ class AccountStorage {
   }
 
   Future<StoredAccount?> load() async {
+    try {
+      return await _load();
+    } catch (_) {
+      // Corrupt or legacy payload: treat as signed out, don't crash.
+      return null;
+    }
+  }
+
+  Future<StoredAccount?> _load() async {
     final raw = await _storage.read(key: _keyAccount);
     if (raw == null) {
       return null;
@@ -172,7 +181,12 @@ class AccountStorage {
       if (!file.existsSync()) {
         continue;
       }
-      final map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      final Map<String, dynamic> map;
+      try {
+        map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      } catch (_) {
+        continue;
+      }
       final transport = SipTransport.values.firstWhere(
         (t) => t.name == map['transport'],
         orElse: () => SipTransport.udp,

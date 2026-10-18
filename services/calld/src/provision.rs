@@ -64,7 +64,7 @@ pub async fn write_endpoint(
     }
 
     sqlx::query(
-        "INSERT INTO ps_aors (id, max_contacts, remove_existing) VALUES (?, 3, 'yes')",
+        "INSERT INTO ps_aors (id, max_contacts, remove_existing) VALUES (?, 5, 'no')",
     )
     .bind(ext_id)
     .execute(&pool)

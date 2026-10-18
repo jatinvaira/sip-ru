@@ -145,9 +145,25 @@ class _HouseScreenState extends State<HouseScreen> {
           ],
           const SizedBox(height: 16),
           FilledButton.tonal(
-            onPressed: () => widget.session.sip.call('8000'),
-            child: const Text('Page the house (8000)'),
+            onPressed: () async {
+              widget.session.lastDialed = '8001';
+              await widget.session.sip.call('8001');
+            },
+            child: const Text('Page the house (intercom)'),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () async {
+              widget.session.lastDialed = '8000';
+              await widget.session.sip.call('8000');
+            },
+            child: const Text('Ring the house (8000)'),
+          ),
+          if (!_admin)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text('Only a parent (admin) account can change the house mode.'),
+            ),
           const SizedBox(height: 16),
           Text('People', style: Theme.of(context).textTheme.titleMedium),
           if (_extensions.isEmpty)

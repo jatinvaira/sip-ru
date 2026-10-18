@@ -28,7 +28,7 @@ def seed_ext(conn: sqlite3.Connection, ext_id: str, password: str) -> None:
     conn.execute("DELETE FROM ps_auths WHERE id=?", (ext_id,))
     conn.execute("DELETE FROM ps_aors WHERE id=?", (ext_id,))
     conn.execute(
-        "INSERT INTO ps_aors (id, max_contacts, remove_existing) VALUES (?, 3, 'yes')",
+        "INSERT INTO ps_aors (id, max_contacts, remove_existing) VALUES (?, 5, 'no')",
         (ext_id,),
     )
     conn.execute(

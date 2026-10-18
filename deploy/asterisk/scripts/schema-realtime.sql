@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS ps_auths (
 
 CREATE TABLE IF NOT EXISTS ps_aors (
   id VARCHAR(40) NOT NULL PRIMARY KEY,
-  max_contacts INTEGER DEFAULT 3,
-  remove_existing VARCHAR(3) DEFAULT 'yes',
+  max_contacts INTEGER DEFAULT 5,
+  remove_existing VARCHAR(3) DEFAULT 'no',
   qualify_frequency INTEGER DEFAULT 60
 );
 

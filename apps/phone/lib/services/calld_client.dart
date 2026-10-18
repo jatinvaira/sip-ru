@@ -23,11 +23,13 @@ class CalldClient {
       };
 
   Future<CalldUserDto> login(String username, String password) async {
-    final resp = await http.post(
-      _uri('/api/v1/auth/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'username': username, 'password': password}),
-    );
+    final resp = await http
+        .post(
+          _uri('/api/v1/auth/login'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'username': username, 'password': password}),
+        )
+        .timeout(const Duration(seconds: 10));
     if (resp.statusCode != 200) {
       throw CalldException('login failed: ${resp.statusCode}');
     }
@@ -38,7 +40,9 @@ class CalldClient {
   }
 
   Future<CalldUserDto> fetchMe() async {
-    final resp = await http.get(_uri('/api/v1/me'), headers: _headers());
+    final resp = await http
+        .get(_uri('/api/v1/me'), headers: _headers())
+        .timeout(const Duration(seconds: 10));
     if (resp.statusCode != 200) {
       throw CalldException('me: ${resp.statusCode}');
     }

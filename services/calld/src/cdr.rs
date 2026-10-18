@@ -37,7 +37,14 @@ pub async fn reconcile_from_cdr(app_pool: &SqlitePool, cdr_path: &str) -> anyhow
             "answered"
         };
         let id = Uuid::new_v4().to_string();
-        let ended = Utc::now().to_rfc3339();
+        // End time is start + duration from the CDR itself. Using "now"
+        // re-stamped ended_at on every 2-minute reconcile pass, so old
+        // calls kept moving into the present.
+        let ended = parse_cdr_time(&started)
+            .map(|start| {
+                (start + chrono::Duration::seconds(duration)).to_rfc3339()
+            })
+            .unwrap_or_else(|| Utc::now().to_rfc3339());
         let res = sqlx::query(
             r#"
             INSERT INTO call_records (id, unique_id, caller, callee, started_at, answered_at, ended_at, disposition, duration_secs)
@@ -66,6 +73,16 @@ pub async fn reconcile_from_cdr(app_pool: &SqlitePool, cdr_path: &str) -> anyhow
     }
     cdr_pool.close().await;
     Ok(updated)
+}
+
+fn parse_cdr_time(raw: &str) -> Option<chrono::DateTime<Utc>> {
+    // Asterisk CDR writes "YYYY-MM-DD HH:MM:SS" (local) or RFC3339.
+    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(raw) {
+        return Some(dt.with_timezone(&Utc));
+    }
+    chrono::NaiveDateTime::parse_from_str(raw, "%Y-%m-%d %H:%M:%S")
+        .ok()
+        .map(|naive| naive.and_utc())
 }
 
 pub fn spawn_cdr_loop(pool: SqlitePool, cdr_path: String) {
