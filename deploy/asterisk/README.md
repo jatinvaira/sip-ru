@@ -11,7 +11,8 @@
 ```bash
 cp .env.example .env
 # Set EXTERNAL_IP to this host's LAN address
-# Set strong ARI_PASSWORD, EXT_1001_PASSWORD, EXT_1002_PASSWORD
+# Set strong ARI_PASSWORD, AMI_SECRET, EXT_1001_PASSWORD, EXT_1002_PASSWORD
+# Match the same ARI_PASSWORD / AMI_SECRET in asterisk/etc/ari.conf and manager.conf
 
 chmod +x scripts/seed-extensions.sh
 ./scripts/seed-extensions.sh
