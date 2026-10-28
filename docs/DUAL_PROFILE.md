@@ -13,7 +13,7 @@ Smoke on LAN: `1001` ↔ `1002`, ring group `8000`, conference `9000`, voicemail
 
 ## Profile B — External PBX
 
-Use **Advanced / external SIP** on the login screen (e.g. lab PBX `192.168.253.228`). calld is optional; call history is primarily on-device (Linphone logs).
+Use **Advanced / external SIP** on the login screen (e.g. a standalone PBX at `192.168.1.50`). calld is optional; call history is primarily on-device (Linphone logs).
 
 ## Remote
 

@@ -220,7 +220,7 @@ pub async fn create_member(
         }
     }
     let id = Uuid::new_v4();
-    let hash = hash_password(password).map_err(|e| ApiError::Internal(e))?;
+    let hash = hash_password(password).map_err(ApiError::Internal)?;
     let now = Utc::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO users (id, username, password_hash, role, extension_id, created_at) VALUES (?, ?, ?, 'member', ?, ?)",

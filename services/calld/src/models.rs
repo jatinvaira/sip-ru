@@ -81,15 +81,6 @@ pub struct CallRecord {
     pub duration_secs: i64,
 }
 
-#[derive(Debug, FromRow)]
-pub struct AuditEvent {
-    pub id: Uuid,
-    pub user_id: Option<Uuid>,
-    pub action: String,
-    pub detail: String,
-    pub created_at: DateTime<Utc>,
-}
-
 #[derive(Debug, Deserialize)]
 pub struct LoginRequest {
     pub username: String,

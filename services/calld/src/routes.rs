@@ -19,10 +19,8 @@ use axum::{
     Json, Router,
 };
 use chrono::Utc;
-use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use serde_json::json;
-use sqlx::Row;
 use std::sync::Arc;
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
@@ -946,6 +944,22 @@ async fn set_household_role(
     Ok(StatusCode::NO_CONTENT)
 }
 
+fn parse_status(s: &str) -> ExtensionStatus {
+    match s {
+        "pending" => ExtensionStatus::Pending,
+        "active" => ExtensionStatus::Active,
+        "failed" => ExtensionStatus::Failed,
+        "disabled" => ExtensionStatus::Disabled,
+        _ => ExtensionStatus::Failed,
+    }
+}
+
+fn parse_dt(s: &str) -> chrono::DateTime<Utc> {
+    chrono::DateTime::parse_from_rfc3339(s)
+        .map(|d| d.with_timezone(&Utc))
+        .unwrap_or_else(|_| Utc::now())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{valid_mode, valid_role};
@@ -969,20 +983,4 @@ mod tests {
             assert!(!valid_role(r), "{r}");
         }
     }
-}
-
-fn parse_status(s: &str) -> ExtensionStatus {
-    match s {
-        "pending" => ExtensionStatus::Pending,
-        "active" => ExtensionStatus::Active,
-        "failed" => ExtensionStatus::Failed,
-        "disabled" => ExtensionStatus::Disabled,
-        _ => ExtensionStatus::Failed,
-    }
-}
-
-fn parse_dt(s: &str) -> chrono::DateTime<Utc> {
-    chrono::DateTime::parse_from_rfc3339(s)
-        .map(|d| d.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
 }

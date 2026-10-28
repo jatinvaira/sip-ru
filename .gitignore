@@ -3,8 +3,10 @@
 *.local
 apps/phone/config/dev_account.json
 
-# Local tooling
+# Local tooling and APK scratch artifacts
 .tools/
+.tmp-apks/
+*.apk
 
 # Rust
 services/calld/target/
