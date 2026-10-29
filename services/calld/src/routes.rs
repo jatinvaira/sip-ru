@@ -13,7 +13,7 @@ use axum::{
         ws::{Message, WebSocket, WebSocketUpgrade},
         Path, Query, State,
     },
-    http::{header, HeaderMap, StatusCode},
+    http::{header, HeaderMap, HeaderValue, Method, StatusCode},
     response::IntoResponse,
     routing::{delete, get, post},
     Json, Router,
@@ -22,11 +22,29 @@ use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
 use uuid::Uuid;
 
+fn build_cors_layer(allowed_origins: &[String]) -> CorsLayer {
+    if allowed_origins.iter().any(|o| o == "*") {
+        return CorsLayer::permissive();
+    }
+    let origins: Vec<HeaderValue> = allowed_origins
+        .iter()
+        .filter_map(|o| HeaderValue::from_str(o).ok())
+        .collect();
+    if origins.is_empty() {
+        return CorsLayer::new();
+    }
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_methods([Method::GET, Method::POST, Method::DELETE, Method::OPTIONS])
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
+}
+
 pub fn router(state: Arc<AppState>) -> Router {
+    let cors = build_cors_layer(&state.config.cors_allowed_origins);
     Router::new()
         .route("/health", get(health))
         .route("/api/v1/auth/login", post(auth_login))
@@ -64,7 +82,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/v1/extensions/{id}/role", post(set_household_role))
         .route("/api/v1/ws", get(ws_handler))
         .layer(TraceLayer::new_for_http())
-        .layer(CorsLayer::permissive())
+        .layer(cors)
         .with_state(state)
 }
 

@@ -14,11 +14,26 @@ pub struct Config {
     pub sip_port: u16,
     pub sip_transport: String,
     pub cdr_db_path: Option<String>,
+    pub cors_allowed_origins: Vec<String>,
+    pub allow_default_secrets: bool,
     pub ami: crate::ami::AmiConfig,
 }
 
 impl Config {
     pub fn from_env() -> anyhow::Result<Self> {
+        let cors_allowed_origins = env::var("CORS_ALLOWED_ORIGINS")
+            .unwrap_or_default()
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let allow_default_secrets = matches!(
+            env::var("ALLOW_DEFAULT_SECRETS")
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .as_str(),
+            "1" | "true" | "yes"
+        );
         Ok(Self {
             database_url: env::var("DATABASE_URL")
                 .unwrap_or_else(|_| "sqlite:./calld.db?mode=rwc".into()),
@@ -39,6 +54,8 @@ impl Config {
                 .unwrap_or(5060),
             sip_transport: env::var("SIP_TRANSPORT").unwrap_or_else(|_| "udp".into()),
             cdr_db_path: env::var("CDR_DB_PATH").ok(),
+            cors_allowed_origins,
+            allow_default_secrets,
             ami: crate::ami::AmiConfig {
                 host: env::var("AMI_HOST").unwrap_or_else(|_| "127.0.0.1".into()),
                 port: env::var("AMI_PORT")
@@ -49,5 +66,46 @@ impl Config {
                 secret: env::var("AMI_SECRET").unwrap_or_else(|_| "changeme-ami".into()),
             },
         })
+    }
+
+    pub fn has_default_secrets(&self) -> bool {
+        let is_placeholder = |val: &str| {
+            matches!(
+                val,
+                "changeme"
+                    | "change-me"
+                    | "changeme-admin"
+                    | "change-me-admin"
+                    | "changeme-ami"
+                    | "change-me-ami-secret"
+                    | "change-me-use-openssl-rand-hex-32"
+            )
+        };
+        is_placeholder(&self.ari_password)
+            || is_placeholder(&self.bootstrap_admin_password)
+            || is_placeholder(&self.ami.secret)
+    }
+
+    pub fn is_loopback_bind(&self) -> bool {
+        self.bind_addr.starts_with("127.0.0.1:")
+            || self.bind_addr.starts_with("[::1]:")
+            || self.bind_addr.starts_with("localhost:")
+    }
+
+    pub fn validate_security(&self) -> anyhow::Result<()> {
+        if !self.has_default_secrets() {
+            return Ok(());
+        }
+        if !self.is_loopback_bind() && !self.allow_default_secrets {
+            anyhow::bail!(
+                "refusing to bind {} with default placeholder secrets; set ARI_PASSWORD, BOOTSTRAP_ADMIN_PASSWORD, and AMI_SECRET (or ALLOW_DEFAULT_SECRETS=true for dev)",
+                self.bind_addr
+            );
+        }
+        tracing::warn!(
+            "default placeholder secrets are active on {}; rotate them before non-loopback use",
+            self.bind_addr
+        );
+        Ok(())
     }
 }
