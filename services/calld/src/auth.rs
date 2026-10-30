@@ -248,3 +248,97 @@ pub async fn create_member(
         created_at: Utc::now(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::sqlite::SqlitePoolOptions;
+
+    async fn test_pool() -> SqlitePool {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .expect("in-memory sqlite");
+        crate::db::migrate(&pool).await.expect("migrate");
+        pool
+    }
+
+    fn test_config() -> Config {
+        Config {
+            database_url: "sqlite::memory:".into(),
+            realtime_db_path: "./realtime.sqlite3".into(),
+            ari_url: "http://127.0.0.1:8088/ari".into(),
+            ari_user: "calld".into(),
+            ari_password: "strong-test-ari-password".into(),
+            bind_addr: "127.0.0.1:0".into(),
+            bootstrap_admin_user: "admin".into(),
+            bootstrap_admin_password: "strong-admin-password".into(),
+            sip_public_host: None,
+            sip_port: 5060,
+            sip_transport: "udp".into(),
+            cdr_db_path: None,
+            cors_allowed_origins: vec![],
+            allow_default_secrets: false,
+            ami: crate::ami::AmiConfig {
+                host: "127.0.0.1".into(),
+                port: 5038,
+                user: "calld".into(),
+                secret: "strong-ami-secret".into(),
+            },
+        }
+    }
+
+    #[tokio::test]
+    async fn bootstrap_login_and_logout_lifecycle() {
+        let pool = test_pool().await;
+        let cfg = test_config();
+        bootstrap_admin(&pool, &cfg).await.unwrap();
+        // Idempotent when users already exist
+        bootstrap_admin(&pool, &cfg).await.unwrap();
+
+        let (token, user) = login(
+            &pool,
+            LoginRequest {
+                username: "admin".into(),
+                password: "strong-admin-password".into(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(user.role, UserRole::Admin);
+        assert_eq!(resolve_user(&pool, &token).await.unwrap().username, "admin");
+
+        logout(&pool, &token).await.unwrap();
+        assert!(resolve_user(&pool, &token).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn create_member_enforces_admin_and_password_length() {
+        let pool = test_pool().await;
+        let cfg = test_config();
+        bootstrap_admin(&pool, &cfg).await.unwrap();
+        let (_, admin) = login(
+            &pool,
+            LoginRequest {
+                username: "admin".into(),
+                password: "strong-admin-password".into(),
+            },
+        )
+        .await
+        .unwrap();
+
+        assert!(create_member(&pool, &admin, "alice", "short", None)
+            .await
+            .is_err());
+
+        let member = create_member(&pool, &admin, "alice", "longpass123", None)
+            .await
+            .unwrap();
+        assert_eq!(member.role, UserRole::Member);
+        assert!(require_admin(&member).is_err());
+        assert!(create_member(&pool, &member, "bob", "longpass123", None)
+            .await
+            .is_err());
+    }
+}

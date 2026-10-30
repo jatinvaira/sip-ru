@@ -109,3 +109,56 @@ impl Config {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Config;
+
+    fn sample_config(bind_addr: &str, secret: &str) -> Config {
+        Config {
+            database_url: "sqlite::memory:".into(),
+            realtime_db_path: "./realtime.sqlite3".into(),
+            ari_url: "http://127.0.0.1:8088/ari".into(),
+            ari_user: "calld".into(),
+            ari_password: secret.into(),
+            bind_addr: bind_addr.into(),
+            bootstrap_admin_user: "admin".into(),
+            bootstrap_admin_password: secret.into(),
+            sip_public_host: None,
+            sip_port: 5060,
+            sip_transport: "udp".into(),
+            cdr_db_path: None,
+            cors_allowed_origins: vec![],
+            allow_default_secrets: false,
+            ami: crate::ami::AmiConfig {
+                host: "127.0.0.1".into(),
+                port: 5038,
+                user: "calld".into(),
+                secret: secret.into(),
+            },
+        }
+    }
+
+    #[test]
+    fn rejects_default_secrets_on_non_loopback_bind() {
+        let cfg = sample_config("0.0.0.0:8090", "changeme");
+        assert!(cfg.validate_security().is_err());
+    }
+
+    #[test]
+    fn allows_default_secrets_on_loopback_or_override() {
+        assert!(sample_config("127.0.0.1:8090", "changeme")
+            .validate_security()
+            .is_ok());
+
+        let mut cfg = sample_config("0.0.0.0:8090", "changeme");
+        cfg.allow_default_secrets = true;
+        assert!(cfg.validate_security().is_ok());
+    }
+
+    #[test]
+    fn allows_strong_secrets_on_non_loopback() {
+        let cfg = sample_config("0.0.0.0:8090", "s3cr3t-random-token-value-99");
+        assert!(cfg.validate_security().is_ok());
+    }
+}

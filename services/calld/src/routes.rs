@@ -980,7 +980,20 @@ fn parse_dt(s: &str) -> chrono::DateTime<Utc> {
 
 #[cfg(test)]
 mod tests {
-    use super::{valid_mode, valid_role};
+    use super::{router, valid_mode, valid_role};
+    use crate::auth::{bootstrap_admin, create_member, login};
+    use crate::config::Config;
+    use crate::models::LoginRequest;
+    use crate::state::AppState;
+    use reqwest::StatusCode;
+    use sqlx::sqlite::SqlitePoolOptions;
+
+    struct TempDb(std::path::PathBuf);
+    impl Drop for TempDb {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
 
     #[test]
     fn house_modes_are_a_closed_set() {
@@ -1000,5 +1013,131 @@ mod tests {
         for r in ["", "admin", "kid"] {
             assert!(!valid_role(r), "{r}");
         }
+    }
+
+    #[tokio::test]
+    async fn api_health_auth_rbac_and_house_modes() {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        crate::db::migrate(&pool).await.unwrap();
+
+        let rt_path = std::env::temp_dir().join(format!("calld-api-rt-{}.sqlite3", uuid::Uuid::new_v4()));
+        let _guard = TempDb(rt_path.clone());
+        let cfg = Config {
+            database_url: "sqlite::memory:".into(),
+            realtime_db_path: rt_path.to_string_lossy().into_owned(),
+            ari_url: "http://127.0.0.1:8088/ari".into(),
+            ari_user: "calld".into(),
+            ari_password: "strong-test-ari-password".into(),
+            bind_addr: "127.0.0.1:0".into(),
+            bootstrap_admin_user: "admin".into(),
+            bootstrap_admin_password: "strong-admin-password".into(),
+            sip_public_host: Some("192.168.1.10".into()),
+            sip_port: 5060,
+            sip_transport: "udp".into(),
+            cdr_db_path: None,
+            cors_allowed_origins: vec![],
+            allow_default_secrets: false,
+            ami: crate::ami::AmiConfig {
+                host: "127.0.0.1".into(),
+                port: 65534,
+                user: "calld".into(),
+                secret: "strong-ami-secret".into(),
+            },
+        };
+        bootstrap_admin(&pool, &cfg).await.unwrap();
+        let (_, admin) = login(
+            &pool,
+            LoginRequest {
+                username: "admin".into(),
+                password: "strong-admin-password".into(),
+            },
+        )
+        .await
+        .unwrap();
+        create_member(&pool, &admin, "kid", "kidpass123", None)
+            .await
+            .unwrap();
+
+        let state = AppState::new(pool, cfg).await.unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let _ = axum::serve(listener, router(state)).await;
+        });
+
+        let client = reqwest::Client::new();
+        let base = format!("http://{addr}");
+
+        let health = client.get(format!("{base}/health")).send().await.unwrap();
+        assert_eq!(health.status(), StatusCode::OK);
+
+        let admin_login = client
+            .post(format!("{base}/api/v1/auth/login"))
+            .json(&serde_json::json!({"username": "admin", "password": "strong-admin-password"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(admin_login.status(), StatusCode::OK);
+        let admin_token = admin_login.json::<serde_json::Value>().await.unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let kid_login = client
+            .post(format!("{base}/api/v1/auth/login"))
+            .json(&serde_json::json!({"username": "kid", "password": "kidpass123"}))
+            .send()
+            .await
+            .unwrap();
+        let kid_token = kid_login.json::<serde_json::Value>().await.unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        // Member cannot change house mode
+        let forbidden = client
+            .post(format!("{base}/api/v1/house"))
+            .bearer_auth(&kid_token)
+            .json(&serde_json::json!({"mode": "dinner"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
+
+        // Admin can provision extension and update house mode
+        let ext = client
+            .post(format!("{base}/api/v1/extensions"))
+            .bearer_auth(&admin_token)
+            .json(&serde_json::json!({"id": "1009", "display_name": "Study"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(ext.status(), StatusCode::OK);
+
+        let house = client
+            .post(format!("{base}/api/v1/house"))
+            .bearer_auth(&admin_token)
+            .json(&serde_json::json!({"mode": "bedtime"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(house.status(), StatusCode::NO_CONTENT);
+
+        let current_house = client
+            .get(format!("{base}/api/v1/house"))
+            .bearer_auth(&kid_token)
+            .send()
+            .await
+            .unwrap()
+            .json::<serde_json::Value>()
+            .await
+            .unwrap();
+        assert_eq!(current_house["mode"], "bedtime");
+
+        server.abort();
     }
 }

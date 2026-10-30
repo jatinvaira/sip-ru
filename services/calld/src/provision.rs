@@ -215,3 +215,58 @@ pub fn validate_transfer_destination(dest: &str) -> Result<(), ApiError> {
         "destination not permitted by policy".into(),
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::sqlite::SqlitePoolOptions;
+
+    struct TempDb(std::path::PathBuf);
+    impl Drop for TempDb {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+
+    #[test]
+    fn validates_allowed_transfer_destinations() {
+        assert!(validate_transfer_destination("1001").is_ok());
+        assert!(validate_transfer_destination("8000").is_ok());
+        assert!(validate_transfer_destination("9000").is_ok());
+        assert!(validate_transfer_destination("*97").is_ok());
+        assert!(validate_transfer_destination("911").is_err());
+        assert!(validate_transfer_destination("+15551234567").is_err());
+        assert!(validate_transfer_destination("100a").is_err());
+    }
+
+    #[tokio::test]
+    async fn provision_and_toggle_extension_updates_realtime_db() {
+        let app_pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        crate::db::migrate(&app_pool).await.unwrap();
+
+        let rt_path = std::env::temp_dir().join(format!("calld-rt-{}.sqlite3", Uuid::new_v4()));
+        let _guard = TempDb(rt_path.clone());
+        ensure_realtime_schema(&rt_path).await.unwrap();
+        let rt_str = rt_path.to_str().unwrap();
+
+        let secret = create_extension_workflow(&app_pool, rt_str, "1005", "Kitchen", None)
+            .await
+            .unwrap();
+        assert_eq!(secret.len(), 24);
+        assert!(verify_endpoint_visible(rt_str, "1005").await.unwrap());
+
+        set_extension_disabled(&app_pool, rt_str, "1005", true)
+            .await
+            .unwrap();
+        assert!(!verify_endpoint_visible(rt_str, "1005").await.unwrap());
+
+        set_extension_disabled(&app_pool, rt_str, "1005", false)
+            .await
+            .unwrap();
+        assert!(verify_endpoint_visible(rt_str, "1005").await.unwrap());
+    }
+}
