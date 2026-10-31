@@ -1,4 +1,4 @@
-package com.example.family_sip_phone
+package io.familysip.phone
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -135,6 +135,7 @@ class _AdminExtensionsScreenState extends State<AdminExtensionsScreen> {
                     icon: Icon(e.status == 'disabled' ? Icons.play_arrow : Icons.block),
                     tooltip: e.status == 'disabled' ? 'Enable' : 'Disable',
                     onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       try {
                         if (e.status == 'disabled') {
                           await widget.session.calld!.enableExtension(e.id);
@@ -144,8 +145,7 @@ class _AdminExtensionsScreenState extends State<AdminExtensionsScreen> {
                         await _load();
                       } catch (err) {
                         if (mounted) {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text('$err')));
+                          messenger.showSnackBar(SnackBar(content: Text('$err')));
                         }
                       }
                     },
@@ -154,13 +154,13 @@ class _AdminExtensionsScreenState extends State<AdminExtensionsScreen> {
                     icon: const Icon(Icons.delete_outline),
                     tooltip: 'Delete extension',
                     onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       try {
                         await widget.session.calld!.deleteExtension(e.id);
                         await _load();
                       } catch (err) {
                         if (mounted) {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text('$err')));
+                          messenger.showSnackBar(SnackBar(content: Text('$err')));
                         }
                       }
                     },
@@ -198,12 +198,13 @@ class _AdminExtensionsScreenState extends State<AdminExtensionsScreen> {
                       onPressed: u.id == null
                           ? null
                           : () async {
+                              final messenger = ScaffoldMessenger.of(context);
                               try {
                                 await widget.session.calld!.deleteUser(u.id!);
                                 await _load();
                               } catch (err) {
                                 if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  messenger.showSnackBar(
                                     SnackBar(content: Text('$err')),
                                   );
                                 }

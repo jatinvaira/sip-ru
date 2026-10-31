@@ -59,7 +59,9 @@ public class LinPhoneHelper {
         this.userName = userName;
         this.password = password;
         Factory factory = Factory.instance();
-        factory.setDebugMode(true, "LinPhoneSDKTest");
+        boolean isDebug = (context.getApplicationInfo().flags
+                & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        factory.setDebugMode(isDebug, "LinPhoneSDK");
         if (core != null) {
             // Re-login: tear the old core down instead of leaking a second
             // registered core that keeps the old extension alive.

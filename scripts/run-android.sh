@@ -35,4 +35,4 @@ echo "== Port forward calld 8090 to device localhost =="
 "$FLUTTER" pub get
 "$FLUTTER" build apk --debug
 "$ADB" install -r build/app/outputs/flutter-apk/app-debug.apk
-"$ADB" shell am start -n com.example.family_sip_phone/.MainActivity
+"$ADB" shell am start -n io.familysip.phone/.MainActivity

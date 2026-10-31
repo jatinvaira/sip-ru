@@ -87,6 +87,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
+    } finally {
+      current.dispose();
+      next.dispose();
     }
   }
 
@@ -126,14 +129,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: const Text('Do not disturb'),
           value: _dnd,
           onChanged: (v) async {
+            final messenger = ScaffoldMessenger.of(context);
             setState(() => _dnd = v);
             try {
               await widget.session.calld?.setDnd(v);
             } catch (e) {
               if (mounted) {
                 setState(() => _dnd = !v);
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text('$e')));
+                messenger.showSnackBar(SnackBar(content: Text('$e')));
               }
             }
           },
@@ -154,13 +157,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             TextButton(
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 try {
                   await widget.session.calld?.setForward('always', _forwardDest);
-                  setState(() => _forwardMode = 'always');
+                  if (mounted) {
+                    setState(() => _forwardMode = 'always');
+                  }
                 } catch (e) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text('$e')));
+                    messenger.showSnackBar(SnackBar(content: Text('$e')));
                   }
                 }
               },
@@ -168,13 +173,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             TextButton(
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 try {
                   await widget.session.calld?.setForward('off', null);
-                  setState(() => _forwardMode = 'off');
+                  if (mounted) {
+                    setState(() => _forwardMode = 'off');
+                  }
                 } catch (e) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text('$e')));
+                    messenger.showSnackBar(SnackBar(content: Text('$e')));
                   }
                 }
               },
