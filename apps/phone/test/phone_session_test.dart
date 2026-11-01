@@ -130,4 +130,45 @@ void main() {
     expect(fake.registerCount, 1);
     expect(session.account, isNotNull);
   });
+
+  test('logout clears stored credentials and resets session state', () async {
+    final fake = FakeSip();
+    final storage = MemoryStorage();
+    final session = PhoneSession(controller: fake, storage: storage);
+    session.bind();
+    await session.loginSip(
+      const StoredAccount(
+        sip: SipAccount(
+          username: '1001',
+          password: 'secret',
+          domain: '127.0.0.1',
+        ),
+      ),
+    );
+    session.setHouseMode('dinner');
+    expect(storage.saved, isNotNull);
+
+    await session.logout();
+    expect(session.account, isNull);
+    expect(session.houseMode, 'normal');
+    expect(session.regKind, RegistrationStateKind.unregistered);
+    expect(storage.saved, isNull);
+  });
+
+  test('reregister re-invokes sip.register with stored account', () async {
+    final fake = FakeSip();
+    final session = PhoneSession(controller: fake, storage: MemoryStorage());
+    await session.loginSip(
+      const StoredAccount(
+        sip: SipAccount(
+          username: '1001',
+          password: 'secret',
+          domain: '127.0.0.1',
+        ),
+      ),
+    );
+    await session.reregister();
+    expect(fake.registerCount, 2);
+    expect(session.regKind, RegistrationStateKind.registering);
+  });
 }
