@@ -6,7 +6,9 @@ use crate::models::{
     PresenceEntry, RecordingPolicyResponse, RecordingPolicyUpdate, SipConfigResponse,
     TransferRequest, User, UserRole,
 };
-use crate::provision::{create_extension_workflow, set_extension_disabled, validate_transfer_destination};
+use crate::provision::{
+    create_extension_workflow, set_extension_disabled, validate_transfer_destination,
+};
 use crate::state::AppState;
 use axum::{
     extract::{
@@ -50,15 +52,12 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/v1/auth/login", post(auth_login))
         .route("/api/v1/auth/logout", post(auth_logout))
         .route("/api/v1/me", get(me))
-        .route("/api/v1/extensions", get(list_extensions).post(create_extension))
         .route(
-            "/api/v1/extensions/{id}/disable",
-            post(disable_extension),
+            "/api/v1/extensions",
+            get(list_extensions).post(create_extension),
         )
-        .route(
-            "/api/v1/extensions/{id}/enable",
-            post(enable_extension),
-        )
+        .route("/api/v1/extensions/{id}/disable", post(disable_extension))
+        .route("/api/v1/extensions/{id}/enable", post(enable_extension))
         .route(
             "/api/v1/extensions/{id}/credentials",
             get(extension_credentials),
@@ -77,7 +76,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/v1/me/dnd", post(set_dnd))
         .route("/api/v1/config/sip", get(sip_config))
         .route("/api/v1/users", get(list_users).post(create_member))
-        .route("/api/v1/recording/policy", get(get_recording_policy).post(set_recording_policy))
+        .route(
+            "/api/v1/recording/policy",
+            get(get_recording_policy).post(set_recording_policy),
+        )
         .route("/api/v1/house", get(get_house).post(set_house))
         .route("/api/v1/extensions/{id}/role", post(set_household_role))
         .route("/api/v1/ws", get(ws_handler))
@@ -95,9 +97,7 @@ fn bearer_token(headers: &HeaderMap) -> Result<String, ApiError> {
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .ok_or(ApiError::Unauthorized)?;
-    let token = auth
-        .strip_prefix("Bearer ")
-        .ok_or(ApiError::Unauthorized)?;
+    let token = auth.strip_prefix("Bearer ").ok_or(ApiError::Unauthorized)?;
     Ok(token.to_string())
 }
 
@@ -184,13 +184,11 @@ async fn create_extension(
     let user = resolve_user(&state.pool, &bearer_token(&headers)?).await?;
     require_admin(&user)?;
     let owner = if let Some(name) = &body.owner_username {
-        let row = sqlx::query_as::<_, (String,)>(
-            "SELECT id FROM users WHERE username = ?",
-        )
-        .bind(name)
-        .fetch_optional(&state.pool)
-        .await?
-        .ok_or(ApiError::BadRequest("owner not found".into()))?;
+        let row = sqlx::query_as::<_, (String,)>("SELECT id FROM users WHERE username = ?")
+            .bind(name)
+            .fetch_optional(&state.pool)
+            .await?
+            .ok_or(ApiError::BadRequest("owner not found".into()))?;
         Some(Uuid::parse_str(&row.0).unwrap())
     } else {
         None
@@ -205,13 +203,7 @@ async fn create_extension(
     )
     .await?;
 
-    audit(
-        &state.pool,
-        Some(user.id),
-        "extension_create",
-        &body.id,
-    )
-    .await?;
+    audit(&state.pool, Some(user.id), "extension_create", &body.id).await?;
 
     Ok(Json(json!({
         "id": body.id,
@@ -295,13 +287,7 @@ async fn create_member(
         body.extension_id.as_deref(),
     )
     .await?;
-    audit(
-        &state.pool,
-        Some(admin.id),
-        "user_create",
-        &body.username,
-    )
-    .await?;
+    audit(&state.pool, Some(admin.id), "user_create", &body.username).await?;
     Ok(Json(user))
 }
 
@@ -340,13 +326,11 @@ async fn set_recording_policy(
     .await
     .map_err(|e| tracing::warn!("AMI recording sync: {e}"))
     .ok();
-    sqlx::query(
-        "UPDATE recording_policy SET enabled = ?, retention_days = ? WHERE id = 1",
-    )
-    .bind(if body.enabled { 1 } else { 0 })
-    .bind(days)
-    .execute(&state.pool)
-    .await?;
+    sqlx::query("UPDATE recording_policy SET enabled = ?, retention_days = ? WHERE id = 1")
+        .bind(if body.enabled { 1 } else { 0 })
+        .bind(days)
+        .execute(&state.pool)
+        .await?;
     audit(
         &state.pool,
         Some(user.id),
@@ -394,15 +378,13 @@ async fn create_contact(
     let _ = &user;
     validate_transfer_destination(&body.extension_id)?;
     let id = Uuid::new_v4();
-    sqlx::query(
-        "INSERT INTO contacts (id, name, extension_id, created_at) VALUES (?, ?, ?, ?)",
-    )
-    .bind(id.to_string())
-    .bind(&body.name)
-    .bind(&body.extension_id)
-    .bind(Utc::now().to_rfc3339())
-    .execute(&state.pool)
-    .await?;
+    sqlx::query("INSERT INTO contacts (id, name, extension_id, created_at) VALUES (?, ?, ?, ?)")
+        .bind(id.to_string())
+        .bind(&body.name)
+        .bind(&body.extension_id)
+        .bind(Utc::now().to_rfc3339())
+        .execute(&state.pool)
+        .await?;
     Ok(StatusCode::CREATED)
 }
 
@@ -478,14 +460,12 @@ async fn presence(
         // Registration lives in ps_contacts (created by REGISTER), not
         // ps_endpoints (provisioned) — checking endpoints reported every
         // provisioned extension as registered forever.
-        let registered = sqlx::query(
-            "SELECT 1 FROM ps_contacts WHERE endpoint = ? LIMIT 1",
-        )
-        .bind(&id)
-        .fetch_optional(&pool)
-        .await
-        .map(|r| r.is_some())
-        .unwrap_or(false);
+        let registered = sqlx::query("SELECT 1 FROM ps_contacts WHERE endpoint = ? LIMIT 1")
+            .bind(&id)
+            .fetch_optional(&pool)
+            .await
+            .map(|r| r.is_some())
+            .unwrap_or(false);
         out.push(PresenceEntry {
             extension_id: id,
             registered,
@@ -624,8 +604,15 @@ pub async fn sync_ext_policy(state: &AppState, ext: &str) {
     .fetch_optional(&state.pool)
     .await;
     if let Ok(Some((dnd, mode, dest, role))) = row {
-        crate::ami::sync_extension(&state.config.ami, ext, dnd != 0, &mode, dest.as_deref(), &role)
-            .await;
+        crate::ami::sync_extension(
+            &state.config.ami,
+            ext,
+            dnd != 0,
+            &mode,
+            dest.as_deref(),
+            &role,
+        )
+        .await;
     }
 }
 
@@ -638,19 +625,17 @@ pub async fn resync_policy(state: &AppState) {
             sync_ext_policy(state, &ext).await;
         }
     }
-    if let Ok(Some((mode,))) = sqlx::query_as::<_, (String,)>(
-        "SELECT mode FROM house_settings WHERE id = 1",
-    )
-    .fetch_optional(&state.pool)
-    .await
+    if let Ok(Some((mode,))) =
+        sqlx::query_as::<_, (String,)>("SELECT mode FROM house_settings WHERE id = 1")
+            .fetch_optional(&state.pool)
+            .await
     {
         crate::ami::sync_mode(&state.config.ami, &mode).await;
     }
-    if let Ok(Some((enabled,))) = sqlx::query_as::<_, (i64,)>(
-        "SELECT enabled FROM recording_policy WHERE id = 1",
-    )
-    .fetch_optional(&state.pool)
-    .await
+    if let Ok(Some((enabled,))) =
+        sqlx::query_as::<_, (i64,)>("SELECT enabled FROM recording_policy WHERE id = 1")
+            .fetch_optional(&state.pool)
+            .await
     {
         let _ = crate::ami::db_put(
             &state.config.ami,
@@ -753,8 +738,7 @@ async fn change_password(
     if !ok {
         return Err(ApiError::Unauthorized);
     }
-    let hash = crate::auth::hash_password(&body.new_password)
-        .map_err(ApiError::Internal)?;
+    let hash = crate::auth::hash_password(&body.new_password).map_err(ApiError::Internal)?;
     sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
         .bind(&hash)
         .bind(user.id.to_string())
@@ -774,7 +758,9 @@ async fn me_state(
     headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let user = resolve_user(&state.pool, &bearer_token(&headers)?).await?;
-    let ext = user.extension_id.ok_or(ApiError::BadRequest("no extension bound".into()))?;
+    let ext = user
+        .extension_id
+        .ok_or(ApiError::BadRequest("no extension bound".into()))?;
     let row = sqlx::query_as::<_, (i64, String, Option<String>, String)>(
         "SELECT dnd, forward_mode, forward_destination, COALESCE(household_role,'parent') FROM extensions WHERE id = ?",
     )
@@ -798,8 +784,13 @@ async fn delete_extension(
 ) -> Result<StatusCode, ApiError> {
     let user = resolve_user(&state.pool, &bearer_token(&headers)?).await?;
     require_admin(&user)?;
-    crate::provision::set_extension_disabled(&state.pool, &state.config.realtime_db_path, &id, true)
-        .await?;
+    crate::provision::set_extension_disabled(
+        &state.pool,
+        &state.config.realtime_db_path,
+        &id,
+        true,
+    )
+    .await?;
     sqlx::query("UPDATE users SET extension_id = NULL WHERE extension_id = ?")
         .bind(&id)
         .execute(&state.pool)
@@ -875,13 +866,11 @@ async fn set_house(
             .ok_or(ApiError::BadRequest("away destination required".into()))?;
         validate_transfer_destination(dest)?;
     }
-    sqlx::query(
-        "UPDATE house_settings SET mode = ?, away_destination = ? WHERE id = 1",
-    )
-    .bind(&body.mode)
-    .bind(&body.away_destination)
-    .execute(&state.pool)
-    .await?;
+    sqlx::query("UPDATE house_settings SET mode = ?, away_destination = ? WHERE id = 1")
+        .bind(&body.mode)
+        .bind(&body.away_destination)
+        .execute(&state.pool)
+        .await?;
 
     match body.mode.as_str() {
         "normal" | "emergency" => {
@@ -928,9 +917,9 @@ async fn set_house(
 
     crate::ami::sync_mode(&state.config.ami, &body.mode).await;
     resync_policy(&state).await;
-    let _ = state.events.send(
-        json!({ "type": "house_mode", "mode": body.mode }).to_string(),
-    );
+    let _ = state
+        .events
+        .send(json!({ "type": "house_mode", "mode": body.mode }).to_string());
     audit(&state.pool, Some(user.id), "house_mode", &body.mode).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -944,17 +933,18 @@ async fn set_household_role(
     let user = resolve_user(&state.pool, &bearer_token(&headers)?).await?;
     require_admin(&user)?;
     if !valid_role(&body.household_role) {
-        return Err(ApiError::BadRequest("role must be parent, child, or guest".into()));
+        return Err(ApiError::BadRequest(
+            "role must be parent, child, or guest".into(),
+        ));
     }
     validate_transfer_destination(&id)?;
-    let changed = sqlx::query(
-        "UPDATE extensions SET household_role = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(&body.household_role)
-    .bind(Utc::now().to_rfc3339())
-    .bind(&id)
-    .execute(&state.pool)
-    .await?;
+    let changed =
+        sqlx::query("UPDATE extensions SET household_role = ?, updated_at = ? WHERE id = ?")
+            .bind(&body.household_role)
+            .bind(Utc::now().to_rfc3339())
+            .bind(&id)
+            .execute(&state.pool)
+            .await?;
     if changed.rows_affected() == 0 {
         return Err(ApiError::BadRequest("extension not found".into()));
     }
@@ -1024,7 +1014,8 @@ mod tests {
             .unwrap();
         crate::db::migrate(&pool).await.unwrap();
 
-        let rt_path = std::env::temp_dir().join(format!("calld-api-rt-{}.sqlite3", uuid::Uuid::new_v4()));
+        let rt_path =
+            std::env::temp_dir().join(format!("calld-api-rt-{}.sqlite3", uuid::Uuid::new_v4()));
         let _guard = TempDb(rt_path.clone());
         let cfg = Config {
             database_url: "sqlite::memory:".into(),

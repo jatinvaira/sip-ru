@@ -21,8 +21,8 @@ impl AppState {
         ) {
             tracing::debug!("realtime parent dir: {e}");
         }
-        if let Err(e) = crate::provision::ensure_realtime_schema(std::path::Path::new(&realtime))
-            .await
+        if let Err(e) =
+            crate::provision::ensure_realtime_schema(std::path::Path::new(&realtime)).await
         {
             tracing::warn!("realtime schema init: {e}");
         }

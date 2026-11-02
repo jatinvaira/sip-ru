@@ -65,11 +65,7 @@ fn base64_encode(input: &str) -> String {
     base64::engine::general_purpose::STANDARD.encode(input.as_bytes())
 }
 
-async fn handle_event(
-    pool: &SqlitePool,
-    bus: &tokio::sync::broadcast::Sender<String>,
-    ev: &Value,
-) {
+async fn handle_event(pool: &SqlitePool, bus: &tokio::sync::broadcast::Sender<String>, ev: &Value) {
     let kind = ev.get("type").and_then(|t| t.as_str()).unwrap_or("");
     let _ = bus.send(ev.to_string());
     match kind {

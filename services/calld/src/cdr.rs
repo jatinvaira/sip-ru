@@ -41,9 +41,7 @@ pub async fn reconcile_from_cdr(app_pool: &SqlitePool, cdr_path: &str) -> anyhow
         // re-stamped ended_at on every 2-minute reconcile pass, so old
         // calls kept moving into the present.
         let ended = parse_cdr_time(&started)
-            .map(|start| {
-                (start + chrono::Duration::seconds(duration)).to_rfc3339()
-            })
+            .map(|start| (start + chrono::Duration::seconds(duration)).to_rfc3339())
             .unwrap_or_else(|| Utc::now().to_rfc3339());
         let res = sqlx::query(
             r#"

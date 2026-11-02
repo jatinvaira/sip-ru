@@ -63,12 +63,10 @@ pub async fn write_endpoint(
         return Ok(());
     }
 
-    sqlx::query(
-        "INSERT INTO ps_aors (id, max_contacts, remove_existing) VALUES (?, 5, 'no')",
-    )
-    .bind(ext_id)
-    .execute(&pool)
-    .await?;
+    sqlx::query("INSERT INTO ps_aors (id, max_contacts, remove_existing) VALUES (?, 5, 'no')")
+        .bind(ext_id)
+        .execute(&pool)
+        .await?;
 
     sqlx::query(
         "INSERT INTO ps_auths (id, auth_type, password, username) VALUES (?, 'digest', ?, ?)",
@@ -113,9 +111,7 @@ pub async fn create_extension_workflow(
     owner_user_id: Option<Uuid>,
 ) -> Result<String, ApiError> {
     if !ext_id.chars().all(|c| c.is_ascii_digit()) || ext_id.len() != 4 {
-        return Err(ApiError::BadRequest(
-            "extension id must be 4 digits".into(),
-        ));
+        return Err(ApiError::BadRequest("extension id must be 4 digits".into()));
     }
 
     let existing = sqlx::query("SELECT id FROM extensions WHERE id = ?")

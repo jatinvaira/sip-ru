@@ -40,10 +40,7 @@ async fn ami_command(cfg: &AmiConfig, action: &str) -> anyhow::Result<()> {
     let _ = stream.read(&mut buf).await?;
     stream.write_all(action.as_bytes()).await?;
     let _ = stream.read(&mut buf).await?;
-    stream
-        .write_all(b"Action: Logoff\r\n\r\n")
-        .await
-        .ok();
+    stream.write_all(b"Action: Logoff\r\n\r\n").await.ok();
     Ok(())
 }
 
@@ -58,7 +55,13 @@ pub async fn sync_extension(
     role: &str,
 ) {
     let results = [
-        db_put(cfg, "family", &format!("dnd/{ext}"), if dnd { "1" } else { "0" }).await,
+        db_put(
+            cfg,
+            "family",
+            &format!("dnd/{ext}"),
+            if dnd { "1" } else { "0" },
+        )
+        .await,
         db_put(cfg, "family", &format!("fwd/{ext}"), forward_mode).await,
         db_put(cfg, "family", &format!("role/{ext}"), role).await,
         match forward_dest {

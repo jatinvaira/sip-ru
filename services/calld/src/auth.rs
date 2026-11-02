@@ -79,10 +79,7 @@ async fn seed_default_contacts(pool: &SqlitePool) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub async fn login(
-    pool: &SqlitePool,
-    req: LoginRequest,
-) -> Result<(String, User), ApiError> {
+pub async fn login(pool: &SqlitePool, req: LoginRequest) -> Result<(String, User), ApiError> {
     let row = sqlx::query_as::<_, (String, String, String, Option<String>, String, String)>(
         "SELECT id, username, password_hash, extension_id, role, created_at FROM users WHERE username = ?",
     )
@@ -148,8 +145,8 @@ pub async fn resolve_user(pool: &SqlitePool, token: &str) -> Result<User, ApiErr
     if row.6 != 0 {
         return Err(ApiError::Unauthorized);
     }
-    let expires = chrono::DateTime::parse_from_rfc3339(&row.5)
-        .map_err(|_| ApiError::Unauthorized)?;
+    let expires =
+        chrono::DateTime::parse_from_rfc3339(&row.5).map_err(|_| ApiError::Unauthorized)?;
     if expires < Utc::now() {
         return Err(ApiError::Unauthorized);
     }
