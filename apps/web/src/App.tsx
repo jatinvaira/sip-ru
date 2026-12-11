@@ -10,7 +10,6 @@ import {
   KeyRound,
   Layers,
   Lock,
-  PhoneCall,
   ShieldCheck,
   Terminal,
 } from 'lucide-react';
@@ -117,9 +116,11 @@ export function App() {
             onClick={() => scrollTo('#top')}
             className="flex items-center gap-2.5 text-left cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
-              <PhoneCall className="w-4 h-4" />
-            </div>
+            <img
+              src="/favicon.svg"
+              alt="Family SIP"
+              className="w-8 h-8 rounded-lg shadow-sm shadow-emerald-500/20"
+            />
             <div>
               <span className="font-display font-bold text-base tracking-tight text-white">
                 Family SIP
