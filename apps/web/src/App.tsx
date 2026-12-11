@@ -21,6 +21,7 @@ import { PhoneShowcase } from './components/PhoneShowcase';
 import { SetupSection } from './components/SetupSection';
 import { ApiExplorer } from './components/ApiExplorer';
 import { CodeBlock } from './components/CodeBlock';
+import { PortfolioCard } from './components/PortfolioCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -420,6 +421,8 @@ cd ../../apps/phone && flutter analyze && flutter test`}
             </div>
           </div>
         </section>
+
+        <PortfolioCard />
       </main>
 
       <footer className="relative z-10 border-t border-white/10 bg-[#05070b]/90">
@@ -427,17 +430,41 @@ cd ../../apps/phone && flutter analyze && flutter test`}
           <div>
             <div className="font-display font-semibold text-white">Family SIP Platform</div>
             <div className="mt-1">
-              MIT License · Native Android Linphone plugin retains upstream MIT license.
+              Built by Jatin Vaira · MIT License · Native Android Linphone plugin retains upstream MIT license.
             </div>
           </div>
           <div className="flex flex-wrap gap-4 font-mono">
+            <a
+              href="https://folio.vaira.cc"
+              target="_blank"
+              rel="noreferrer"
+              className="text-emerald-300 hover:text-emerald-200 transition-colors"
+            >
+              folio.vaira.cc
+            </a>
+            <a
+              href="https://github.com/jatinvaira"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              GitHub
+            </a>
+            <a
+              href="https://www.linkedin.com/in/jatinvaira"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              LinkedIn
+            </a>
             <a
               href="https://github.com/jatinvaira/sip-ru"
               target="_blank"
               rel="noreferrer"
               className="hover:text-white transition-colors"
             >
-              Repository
+              Repo
             </a>
             <a
               href="https://github.com/jatinvaira/sip-ru/blob/main/docs/API.md"
