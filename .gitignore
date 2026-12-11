@@ -34,5 +34,10 @@ deploy/asterisk/data/
 .DS_Store
 Thumbs.db
 
+# Web landing page (apps/web)
+apps/web/node_modules/
+apps/web/dist/
+apps/web/.vercel/
+
 # Local databases
 *.db
