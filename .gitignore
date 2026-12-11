@@ -38,6 +38,7 @@ Thumbs.db
 apps/web/node_modules/
 apps/web/dist/
 apps/web/.vercel/
+*.tsbuildinfo
 
 # Local databases
 *.db
