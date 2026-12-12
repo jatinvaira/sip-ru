@@ -9,7 +9,7 @@ export function Footer() {
         <div className="grid gap-10 border-b border-stone-200 pb-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
             <div className="flex items-center gap-2.5">
-              <img src="/favicon.svg" alt="Family SIP" className="h-7 w-7 rounded-md" />
+              <img src="/favicon.svg" alt="Family SIP" className="h-7 w-7" />
               <span className="text-base font-bold text-[#111318]">Family SIP</span>
             </div>
             <p className="mt-3 max-w-sm text-sm text-stone-600">

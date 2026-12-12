@@ -34,7 +34,7 @@ export function Navbar({ onNavigate }: NavbarProps) {
           <img
             src="/favicon.svg"
             alt="Family SIP"
-            className="h-8 w-8 rounded-lg border border-stone-300/70 shadow-xs"
+            className="h-8 w-8"
           />
           <span className="text-base font-bold tracking-tight text-[#111318]">
             Family SIP
