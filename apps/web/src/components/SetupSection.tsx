@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, SlidersHorizontal, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import { ASTERISK_ENV_VARS, CALLD_ENV_VARS, SETUP_GUIDES } from '../data/platformData';
 import { CodeBlock } from './CodeBlock';
 
@@ -12,23 +12,24 @@ export function SetupSection() {
   const envRows = envTab === 'calld' ? CALLD_ENV_VARS : ASTERISK_ENV_VARS;
 
   return (
-    <div className="space-y-10">
-      <div className="glass-panel rounded-2xl p-6 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/10">
+    <section id="setup" className="border-t border-stone-200 bg-white py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-sky-400">
-              All Setup Paths
+            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700">
+              Setup Guide
             </span>
-            <h3 className="text-2xl sm:text-3xl font-bold text-white mt-1">
-              End-to-End Deployment &amp; Client Instructions
-            </h3>
-            <p className="text-sm text-slate-400 mt-1">
-              Pick a deployment target below for exact prerequisites, configuration files, and runnable commands.
-            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#111318] sm:text-4xl">
+              Full instructions for every deployment path.
+            </h2>
           </div>
+          <p className="max-w-sm text-sm text-stone-600">
+            Choose your target below—from the Docker Compose LAN PBX to Android USB builds and WireGuard + TLS remote access.
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 mt-6">
+        {/* Guide Selector Tabs */}
+        <div className="mb-8 flex flex-wrap gap-1.5 rounded-xl border border-stone-200 bg-stone-50 p-1.5">
           {SETUP_GUIDES.map((g) => {
             const active = g.id === guideId;
             return (
@@ -36,15 +37,15 @@ export function SetupSection() {
                 key={g.id}
                 type="button"
                 onClick={() => setGuideId(g.id)}
-                className={`relative px-3.5 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
-                  active ? 'text-white' : 'text-slate-400 hover:text-slate-200 bg-white/[0.03]'
+                className={`relative rounded-lg px-3.5 py-2 font-mono text-xs font-semibold transition cursor-pointer ${
+                  active ? 'text-white' : 'text-stone-600 hover:text-[#111318]'
                 }`}
               >
                 {active && (
                   <motion.span
-                    layoutId="setup-guide-tab"
+                    layoutId="anyspace-setup-tab"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-sky-500/15 border border-sky-500/40"
+                    className="absolute inset-0 rounded-lg bg-[#111318]"
                   />
                 )}
                 <span className="relative z-10">{g.label}</span>
@@ -58,111 +59,116 @@ export function SetupSection() {
             key={activeGuide.id}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
+            exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2 }}
-            className="mt-6 space-y-6"
+            className="space-y-6"
           >
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-stone-200 bg-[#faf9f6] p-5 sm:flex-row sm:items-center sm:p-6">
               <div>
-                <div className="inline-flex items-center gap-2 text-xs font-mono text-sky-300">
-                  <Wrench className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald-700">
+                  <Wrench className="h-3.5 w-3.5" />
                   {activeGuide.badge}
-                </div>
-                <p className="text-sm sm:text-base font-medium text-white mt-1">{activeGuide.subtitle}</p>
+                </span>
+                <p className="mt-1 text-base font-bold text-[#111318]">{activeGuide.subtitle}</p>
               </div>
-              <div className="space-y-1">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                  Prerequisites
-                </div>
-                <ul className="space-y-1">
-                  {activeGuide.prerequisites.map((req) => (
-                    <li key={req} className="flex items-center gap-2 text-xs text-slate-300">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>{req}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="space-y-1">
+                {activeGuide.prerequisites.map((req) => (
+                  <li key={req} className="flex items-center gap-2 text-xs text-stone-600">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div className="space-y-5">
               {activeGuide.steps.map((step, i) => (
                 <div
                   key={step.title}
-                  className="rounded-xl border border-white/10 bg-white/[0.015] p-4 sm:p-5 space-y-3"
+                  className="min-w-0 rounded-2xl border border-stone-200 bg-[#faf9f6] p-5 sm:p-6"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-mono flex items-center justify-center shrink-0 mt-0.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111318] font-mono text-xs font-bold text-white">
                       {i + 1}
                     </span>
-                    <div>
-                      <h4 className="text-base font-semibold text-white">{step.title}</h4>
-                      <p className="text-xs sm:text-sm text-slate-400 mt-1">{step.note}</p>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-bold text-[#111318]">{step.title}</h3>
+                      <p className="mt-1 text-sm text-stone-600">{step.note}</p>
                     </div>
                   </div>
-                  <CodeBlock code={step.command} title={`Step ${i + 1}`} />
+                  <CodeBlock code={step.command} />
                 </div>
               ))}
             </div>
           </motion.div>
         </AnimatePresence>
-      </div>
 
-      <div className="glass-panel rounded-2xl p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <SlidersHorizontal className="w-5 h-5 text-amber-400" />
-            <div>
-              <h3 className="text-xl font-bold text-white">Environment Configuration Reference</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Every environment variable supported by calld and the Asterisk Docker Compose stack.
-              </p>
+        {/* Env Reference */}
+        <div className="mt-12 rounded-2xl border border-stone-200 bg-[#faf9f6] p-6 sm:p-8">
+          <div className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2.5">
+              <SlidersHorizontal className="h-5 w-5 text-emerald-700" />
+              <div>
+                <h3 className="text-lg font-bold text-[#111318]">
+                  Environment Configuration Reference
+                </h3>
+                <p className="text-xs text-stone-600">
+                  All variables supported in <code className="font-mono">services/calld/.env</code> and{' '}
+                  <code className="font-mono">deploy/asterisk/.env</code>.
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setEnvTab('calld')}
+                className={`rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
+                  envTab === 'calld' ? 'bg-[#111318] text-white' : 'text-stone-600 hover:text-[#111318]'
+                }`}
+              >
+                services/calld/.env
+              </button>
+              <button
+                type="button"
+                onClick={() => setEnvTab('asterisk')}
+                className={`rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
+                  envTab === 'asterisk'
+                    ? 'bg-[#111318] text-white'
+                    : 'text-stone-600 hover:text-[#111318]'
+                }`}
+              >
+                deploy/asterisk/.env
+              </button>
             </div>
           </div>
 
-          <div className="inline-flex rounded-lg border border-white/10 bg-white/[0.03] p-1">
-            <button
-              type="button"
-              onClick={() => setEnvTab('calld')}
-              className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors cursor-pointer ${
-                envTab === 'calld' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              services/calld/.env
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnvTab('asterisk')}
-              className={`px-3 py-1.5 rounded-md text-xs font-mono transition-colors cursor-pointer ${
-                envTab === 'asterisk' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              deploy/asterisk/.env
-            </button>
+          <div className="mt-4 overflow-x-auto scrollbar-thin">
+            <table className="w-full border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-stone-200 font-mono text-xs text-stone-500">
+                  <th className="py-3 pr-4">Variable</th>
+                  <th className="py-3 pr-4">Default</th>
+                  <th className="py-3">Behavior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-200/70">
+                {envRows.map((row) => (
+                  <tr key={row.name} className="hover:bg-white/80">
+                    <td className="whitespace-nowrap py-3 pr-4 font-mono font-semibold text-emerald-800">
+                      {row.name}
+                    </td>
+                    <td className="whitespace-nowrap py-3 pr-4 font-mono text-stone-700">
+                      {row.defaultVal}
+                    </td>
+                    <td className="py-3 text-stone-600">{row.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-
-        <div className="mt-4 overflow-x-auto scrollbar-thin">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-white/10 text-slate-400 font-mono text-xs">
-                <th className="py-3 pr-4">Variable</th>
-                <th className="py-3 pr-4">Default</th>
-                <th className="py-3">Behavior</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {envRows.map((row) => (
-                <tr key={row.name} className="hover:bg-white/[0.02]">
-                  <td className="py-3 pr-4 font-mono text-emerald-300 whitespace-nowrap">{row.name}</td>
-                  <td className="py-3 pr-4 font-mono text-amber-300 whitespace-nowrap">{row.defaultVal}</td>
-                  <td className="py-3 text-slate-300">{row.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
-    </div>
+    </section>
   );
 }

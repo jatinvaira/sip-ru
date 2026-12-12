@@ -3,78 +3,75 @@ import { ArrowUpRight, Github, Globe, Linkedin, Sparkles } from 'lucide-react';
 
 export function PortfolioCard() {
   return (
-    <section
-      id="author"
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20"
-    >
+    <section id="author" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.5 }}
-        className="glass-panel rounded-2xl p-6 sm:p-8 relative overflow-hidden border border-white/10"
+        viewport={{ once: true, amount: 0.25 }}
+        transition={{ duration: 0.45 }}
+        className="relative overflow-hidden rounded-2xl border border-stone-300 bg-[#111318] p-6 text-stone-100 shadow-[0_24px_60px_-20px_rgba(17,19,24,0.28)] sm:p-9"
       >
-        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-sky-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs font-mono">
-              <Sparkles className="w-3.5 h-3.5" />
+        <div className="relative z-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
+              <Sparkles className="h-3.5 w-3.5" />
               Built &amp; Maintained by Jatin Vaira
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white">
-              Explore More Systems &amp; Full-Stack Work
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Explore More Systems &amp; Full-Stack Projects
             </h2>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+            <p className="text-sm leading-relaxed text-stone-300 sm:text-base">
               Full Stack &amp; Systems Software Engineer building self-hosted infrastructure,
-              Rust control planes, real-time telephony, and cross-platform mobile apps. Visit{' '}
+              Rust control planes, real-time VoIP telephony, and cross-platform apps. Visit{' '}
               <a
                 href="https://folio.vaira.cc"
                 target="_blank"
-                rel="noreferrer"
-                className="text-emerald-300 hover:text-emerald-200 underline decoration-emerald-500/40 underline-offset-4 font-mono"
+                rel="noopener noreferrer"
+                className="font-mono text-emerald-300 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-200"
               >
                 folio.vaira.cc
               </a>{' '}
-              for full project case studies, architecture breakdowns, and contact details.
+              for case studies, architecture write-ups, and contact info.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3 shrink-0">
+          <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
             <a
               href="https://folio.vaira.cc"
               target="_blank"
-              rel="noreferrer"
-              className="group inline-flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-slate-950 font-semibold text-sm hover:opacity-95 transition-all shadow-lg shadow-emerald-500/15"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center justify-between gap-2.5 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-stone-950 transition hover:bg-emerald-400"
             >
               <span className="inline-flex items-center gap-2">
-                <Globe className="w-4 h-4" />
+                <Globe className="h-4 w-4" />
                 folio.vaira.cc
               </span>
-              <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </a>
 
             <a
               href="https://github.com/jatinvaira"
               target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-white text-sm font-medium transition-colors"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-sm font-semibold text-white transition hover:border-stone-500 hover:bg-stone-800"
             >
-              <Github className="w-4 h-4 text-slate-200" />
-              <span>GitHub</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              <Github className="h-4 w-4" />
+              GitHub
+              <ArrowUpRight className="h-3.5 w-3.5 text-stone-400" />
             </a>
 
             <a
               href="https://www.linkedin.com/in/jatinvaira"
               target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-white text-sm font-medium transition-colors"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-sm font-semibold text-white transition hover:border-stone-500 hover:bg-stone-800"
             >
-              <Linkedin className="w-4 h-4 text-sky-400" />
-              <span>LinkedIn</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              <Linkedin className="h-4 w-4 text-sky-400" />
+              LinkedIn
+              <ArrowUpRight className="h-3.5 w-3.5 text-stone-400" />
             </a>
           </div>
         </div>

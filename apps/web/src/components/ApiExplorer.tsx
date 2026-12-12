@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { API_ENDPOINTS } from '../data/platformData';
+import { CodeBlock } from './CodeBlock';
 
 const CATEGORIES = ['All', 'Auth & Self', 'Extensions & Users', 'Policy, Directory & Telemetry'] as const;
 
@@ -14,71 +15,94 @@ export function ApiExplorer() {
   const methodStyle = (method: string) => {
     switch (method) {
       case 'GET':
-        return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+        return 'bg-blue-50 text-blue-700 border-blue-200';
       case 'POST':
-        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       case 'DELETE':
-        return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+        return 'bg-rose-50 text-rose-700 border-rose-200';
       default:
-        return 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+        return 'bg-violet-50 text-violet-700 border-violet-200';
     }
   };
 
   return (
-    <div className="glass-panel rounded-2xl p-6 sm:p-8">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-white/10">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-            Control Plane Contract
-          </span>
-          <h3 className="text-2xl sm:text-3xl font-bold text-white mt-1">
-            calld REST &amp; WebSocket API
-          </h3>
-          <p className="text-sm text-slate-400 mt-1">
-            Authenticated via <code className="text-slate-200">Authorization: Bearer &lt;token&gt;</code> on{' '}
-            <code className="text-slate-200">:8090</code> (or HTTPS reverse proxy).
-          </p>
+    <section id="api" className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+      <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs sm:p-8">
+        <div className="flex flex-col justify-between gap-4 border-b border-stone-200 pb-6 lg:flex-row lg:items-end">
+          <div>
+            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-emerald-700">
+              Control Plane Contract
+            </span>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#111318] sm:text-3xl">
+              calld REST &amp; WebSocket API
+            </h2>
+            <p className="mt-1 text-sm text-stone-600">
+              Authenticated via <code className="font-mono text-[#111318]">Authorization: Bearer &lt;token&gt;</code> on{' '}
+              <code className="font-mono text-[#111318]">:8090</code> (or Caddy HTTPS proxy).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition cursor-pointer ${
+                  category === cat
+                    ? 'bg-[#111318] text-white'
+                    : 'border border-stone-200 bg-stone-50 text-stone-600 hover:text-[#111318]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
-                category === cat
-                  ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
-                  : 'bg-white/[0.03] text-slate-400 hover:text-white border border-white/10'
-              }`}
+        <div className="mt-5 grid grid-cols-1 gap-2">
+          {filtered.map((ep) => (
+            <div
+              key={`${ep.method}-${ep.path}`}
+              className="flex flex-col justify-between gap-2 rounded-xl border border-stone-200 bg-[#faf9f6] px-4 py-3 transition hover:border-stone-300 md:flex-row md:items-center"
             >
-              {cat}
-            </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span
+                  className={`rounded border px-2 py-0.5 font-mono text-[11px] font-bold ${methodStyle(ep.method)}`}
+                >
+                  {ep.method}
+                </span>
+                <code className="text-xs font-semibold text-[#111318] sm:text-sm">{ep.path}</code>
+                <span className="rounded border border-stone-200 bg-white px-2 py-0.5 font-mono text-[11px] text-stone-600">
+                  {ep.auth}
+                </span>
+              </div>
+              <p className="max-w-xl text-xs text-stone-600 md:text-right">{ep.description}</p>
+            </div>
           ))}
         </div>
-      </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-2.5">
-        {filtered.map((ep) => (
-          <div
-            key={`${ep.method}-${ep.path}`}
-            className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5 hover:bg-white/[0.04] transition-colors"
-          >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span
-                className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded border ${methodStyle(ep.method)}`}
-              >
-                {ep.method}
+        {/* CI Verification block */}
+        <div className="mt-10 border-t border-stone-200 pt-8">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <span className="font-mono text-xs font-semibold uppercase tracking-widest text-blue-600">
+                Verification &amp; CI
               </span>
-              <code className="text-xs sm:text-sm text-white">{ep.path}</code>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
-                {ep.auth}
-              </span>
+              <h3 className="mt-1 text-lg font-bold text-[#111318]">
+                Automated Checks Across Rust, Flutter &amp; Web
+              </h3>
             </div>
-            <p className="text-xs text-slate-400 md:text-right max-w-xl">{ep.description}</p>
+            <span className="font-mono text-xs text-stone-500">.github/workflows/ci.yml</span>
           </div>
-        ))}
+          <CodeBlock
+            title="Run locally before pushing"
+            code={`cd services/calld && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd ../../packages/sip_controller && flutter analyze && flutter test
+cd ../../apps/phone && flutter analyze && flutter test`}
+          />
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
