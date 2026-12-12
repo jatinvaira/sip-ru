@@ -6,7 +6,7 @@
   "homepage": "https://github.com/jatinvaira/sip-ru",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jatinvaira/sip-ru.git"
+    "url": "git+https://github.com/jatinvaira/sip-ru.git"
   },
   "keywords": [
     "sip",
