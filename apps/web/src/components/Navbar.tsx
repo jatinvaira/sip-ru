@@ -10,9 +10,9 @@ interface NavbarProps {
 const LINKS = [
   { href: '#features', label: 'Capabilities' },
   { href: '#architecture', label: 'Architecture' },
-  { href: '#diagrams', label: 'Topology & Policy' },
+  { href: '#diagrams', label: 'Policy Matrix' },
   { href: '#setup', label: 'Setup Guide' },
-  { href: '#api', label: 'API' },
+  { href: '#download', label: 'Install' },
 ];
 
 export function Navbar({ onNavigate }: NavbarProps) {

@@ -1,8 +1,18 @@
 [package]
-name = "calld"
+name = "family-sip-calld"
 version = "0.1.0"
 edition = "2021"
-description = "Family SIP control plane"
+license = "MIT"
+description = "Control plane for the Family SIP platform: Argon2 auth, PJSIP realtime provisioning, ARI/CDR tracking, and AMI policy sync"
+homepage = "https://github.com/jatinvaira/sip-ru"
+repository = "https://github.com/jatinvaira/sip-ru"
+readme = "README.md"
+keywords = ["sip", "voip", "asterisk", "axum", "telephony"]
+categories = ["network-programming", "web-programming"]
+
+[[bin]]
+name = "calld"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"

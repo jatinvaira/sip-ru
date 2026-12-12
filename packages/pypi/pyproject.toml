@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "family-sip-cli"
+version = "0.1.0"
+description = "Self-hosted household VoIP control plane CLI (calld) for the Family SIP platform."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["sip", "voip", "asterisk", "pjsip", "telephony", "family-sip", "calld"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Rust",
+  "Topic :: Communications :: Telephony",
+]
+
+[project.urls]
+Homepage = "https://github.com/jatinvaira/sip-ru"
+Repository = "https://github.com/jatinvaira/sip-ru"
+
+[project.scripts]
+calld = "family_sip_cli.cli:main"
+family-sip = "family_sip_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

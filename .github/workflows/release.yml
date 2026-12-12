@@ -1,0 +1,186 @@
+name: Release & Packages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/calld
+      - name: Build calld release binary (Linux x86_64)
+        working-directory: services/calld
+        run: cargo build --release --locked
+      - name: Collect Linux artifacts
+        run: |
+          mkdir -p dist-linux
+          cp services/calld/target/release/calld dist-linux/calld-x86_64-unknown-linux-gnu
+          (cd dist-linux && sha256sum * > SHA256SUMS-linux.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-artifacts
+          path: dist-linux/*
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/calld
+      - name: Build calld release binary (Windows x86_64)
+        working-directory: services/calld
+        run: cargo build --release --locked
+      - name: Collect Windows artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-windows | Out-Null
+          Copy-Item services\calld\target\release\calld.exe dist-windows\calld-x86_64-pc-windows-msvc.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifacts
+          path: dist-windows/*
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.7"
+          channel: stable
+          cache: true
+      - name: Build Android APK
+        working-directory: apps/phone
+        run: |
+          flutter pub get
+          flutter build apk --release
+      - name: Collect Android APK
+        run: |
+          mkdir -p dist-android
+          cp apps/phone/build/app/outputs/flutter-apk/app-release.apk dist-android/family-sip-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-artifacts
+          path: dist-android/*
+
+  publish-ghcr:
+    needs: [build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/family-sip-calld
+      - uses: docker/build-push-action@v6
+        with:
+          context: services/calld
+          file: services/calld/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  github-release:
+    needs: [build-linux, build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*-artifacts"
+          path: artifacts
+          merge-multiple: true
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: artifacts/*
+
+  publish-npm:
+    needs: [github-release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - name: Set npm package version from tag
+        working-directory: packages/npm
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          npm version "${TAG#v}" --no-git-tag-version
+      - name: Publish to npm
+        working-directory: packages/npm
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  publish-crates:
+    needs: [github-release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/calld
+      - name: Publish family-sip-calld to crates.io
+        working-directory: services/calld
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          sed -i "s/^version = \".*\"/version = \"${VER}\"/" Cargo.toml
+          cargo publish --allow-dirty
+
+  publish-pypi:
+    needs: [github-release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set PyPI version from tag and build dist
+        working-directory: packages/pypi
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          sed -i "s/^version = \".*\"/version = \"${VER}\"/" pyproject.toml
+          sed -i "s/^__version__ = \".*\"/__version__ = \"${VER}\"/" src/family_sip_cli/__init__.py
+          python -m pip install --upgrade build
+          python -m build
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/pypi/dist/
+          password: ${{ secrets.PYPI_API_TOKEN }}

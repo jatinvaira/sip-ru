@@ -40,5 +40,14 @@ apps/web/dist/
 apps/web/.vercel/
 *.tsbuildinfo
 
+# Packaging build/download artifacts
+packages/npm/bin/calld
+packages/npm/bin/calld.exe
+packages/npm/*.tgz
+packages/pypi/dist/
+packages/pypi/build/
+packages/pypi/*.egg-info/
+__pycache__/
+
 # Local databases
 *.db

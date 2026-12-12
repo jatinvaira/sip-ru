@@ -1,0 +1,37 @@
+{
+  "name": "@jatinvaira/family-sip",
+  "version": "0.1.0",
+  "description": "Self-hosted household VoIP control plane CLI (calld) for the Family SIP platform.",
+  "license": "MIT",
+  "homepage": "https://github.com/jatinvaira/sip-ru",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jatinvaira/sip-ru.git"
+  },
+  "keywords": [
+    "sip",
+    "voip",
+    "asterisk",
+    "pjsip",
+    "telephony",
+    "family-sip",
+    "calld"
+  ],
+  "os": ["linux", "win32"],
+  "cpu": ["x64"],
+  "bin": {
+    "calld": "bin/calld.js",
+    "family-sip": "bin/calld.js"
+  },
+  "scripts": {
+    "postinstall": "node scripts/postinstall.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "bin/calld.js",
+    "scripts/postinstall.js",
+    "README.md"
+  ]
+}

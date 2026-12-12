@@ -10,6 +10,7 @@ import { ArchitectureSection } from './components/ArchitectureSection';
 import { SystemDiagrams } from './components/SystemDiagrams';
 import { SetupSection } from './components/SetupSection';
 import { ApiExplorer } from './components/ApiExplorer';
+import { DownloadSection } from './components/DownloadSection';
 import { PortfolioCard } from './components/PortfolioCard';
 import { Footer } from './components/Footer';
 
@@ -137,6 +138,7 @@ export function App() {
       <ArchitectureSection />
       <SystemDiagrams />
       <SetupSection />
+      <DownloadSection />
       <ApiExplorer />
       <PortfolioCard />
       <Footer />

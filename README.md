@@ -222,6 +222,24 @@ The Flutter client ([`apps/phone`](apps/phone)) wraps registration, call-waiting
 
 ## Quick Start
 
+### Install Published `calld` Packages
+
+When release tags (`v*`) are published via [`.github/workflows/release.yml`](.github/workflows/release.yml), `calld` is distributed across:
+
+```bash
+# npm
+npm install -g @jatinvaira/family-sip
+
+# PyPI
+pip install family-sip-cli
+
+# crates.io
+cargo install family-sip-calld
+
+# GitHub Container Registry (Docker)
+docker pull ghcr.io/jatinvaira/family-sip-calld:latest
+```
+
 ### 1. Start the Asterisk PBX (`deploy/asterisk`)
 
 ```bash

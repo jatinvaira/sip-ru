@@ -20,7 +20,7 @@ pub fn generate_sip_secret() -> String {
 pub async fn ensure_realtime_schema(realtime_path: &Path) -> anyhow::Result<()> {
     let url = format!("sqlite:{}?mode=rwc", realtime_path.display());
     let pool = sqlx::sqlite::SqlitePool::connect(&url).await?;
-    let schema = include_str!("../../../deploy/asterisk/scripts/schema-realtime.sql");
+    let schema = include_str!("../schema-realtime.sql");
     for stmt in schema.split(';') {
         let s = stmt.trim();
         if !s.is_empty() {

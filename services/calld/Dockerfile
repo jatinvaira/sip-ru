@@ -2,6 +2,7 @@ FROM rust:1.85-bookworm AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock* ./
 RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release 2>/dev/null || true
+COPY schema-realtime.sql ./
 COPY src ./src
 RUN cargo build --release
 
