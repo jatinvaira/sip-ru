@@ -423,27 +423,34 @@ FAMILY_PBX_IP=192.168.1.10 BOOTSTRAP_ADMIN_PASSWORD=your-admin-pass ./scripts/te
   {
     id: 'calld-local',
     label: '2. Standalone Rust calld',
-    subtitle: 'Run or develop the Rust control plane directly on host',
-    badge: 'Rust 1.85+',
+    subtitle: 'Install via npm / PyPI / crates.io / GHCR or run from source',
+    badge: 'Rust · npm · PyPI · GHCR',
     prerequisites: [
-      'Rust toolchain (cargo / rustc) + SQLite',
       'Running Asterisk container or local Asterisk with ARI (8088) & AMI (5038)',
+      'SQLite + .env configured (see services/calld/.env.example)',
     ],
     steps: [
       {
-        title: 'Configure calld .env',
-        note: 'Point REALTIME_DB_PATH at deploy/asterisk/data/realtime.sqlite3 and set strong ARI_PASSWORD, AMI_SECRET, and BOOTSTRAP_ADMIN_PASSWORD.',
-        command: `cd services/calld
-cp .env.example .env
-# Optional: set CDR_DB_PATH=../deploy/asterisk/data/cdr.sqlite3
-# Optional: set CORS_ALLOWED_ORIGINS=http://localhost:3000`,
+        title: 'Option A — Install published calld package',
+        note: 'Install the prebuilt calld/family-sip CLI via npm or PyPI, compile from crates.io, or pull the GHCR container.',
+        command: `# npm (Linux / Windows x64)
+npm install -g @jatinvaira/family-sip
+
+# PyPI (pip / pipx / uvx)
+pip install family-sip-cli
+
+# crates.io
+cargo install family-sip-calld
+
+# GitHub Container Registry
+docker pull ghcr.io/jatinvaira/family-sip-calld:latest`,
       },
       {
-        title: 'Build, test & run release binary',
-        note: 'Note: calld refuses to bind 0.0.0.0 with default placeholder secrets unless ALLOW_DEFAULT_SECRETS=true is explicitly set.',
-        command: `cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
+        title: 'Option B — Configure .env & run from source',
+        note: 'Point REALTIME_DB_PATH at deploy/asterisk/data/realtime.sqlite3. Note: calld refuses to bind 0.0.0.0 with default secrets unless ALLOW_DEFAULT_SECRETS=true.',
+        command: `cd services/calld
+cp .env.example .env
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 cargo run --release`,
       },
     ],
@@ -459,8 +466,8 @@ cargo run --release`,
     ],
     steps: [
       {
-        title: 'Build, forward port 8090 & launch over USB',
-        note: 'scripts/run-android.sh forwards calld 8090 via adb reverse, builds the debug APK, installs it, and launches io.familysip.phone/.MainActivity.',
+        title: 'Option A — Install prebuilt APK or run over USB',
+        note: 'Download family-sip-android.apk from GitHub Releases, or use scripts/run-android.sh to forward calld 8090 via adb reverse and launch io.familysip.phone/.MainActivity.',
         command: `adb reverse tcp:8090 tcp:8090
 ./scripts/run-android.sh`,
       },

@@ -1,6 +1,10 @@
 # Family SIP Platform
 
 [![CI](https://github.com/jatinvaira/sip-ru/actions/workflows/ci.yml/badge.svg)](https://github.com/jatinvaira/sip-ru/actions/workflows/ci.yml)
+[![Release](https://github.com/jatinvaira/sip-ru/actions/workflows/release.yml/badge.svg)](https://github.com/jatinvaira/sip-ru/actions/workflows/release.yml)
+[![npm](https://img.shields.io/npm/v/%40jatinvaira%2Ffamily-sip?label=npm)](https://www.npmjs.com/package/@jatinvaira/family-sip)
+[![PyPI](https://img.shields.io/pypi/v/family-sip-cli?label=PyPI)](https://pypi.org/project/family-sip-cli/)
+[![crates.io](https://img.shields.io/crates/v/family-sip-calld?label=crates.io)](https://crates.io/crates/family-sip-calld)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-Axum%20%2B%20SQLx-orange)
 ![Flutter](https://img.shields.io/badge/Flutter-Android%20%2B%20Desktop-02569B)
@@ -201,8 +205,12 @@ The Flutter client ([`apps/phone`](apps/phone)) wraps registration, call-waiting
 
 ```text
 .
-├── .github/workflows/ci.yml      # Rust (fmt, clippy, test) + Flutter (analyze, test) CI
-├── apps/phone/                   # Flutter softphone UI, PhoneSession, Android Gradle/manifest
+├── .github/workflows/
+│   ├── ci.yml                    # Rust (fmt, clippy, test), Flutter (analyze, test) & Web CI
+│   └── release.yml               # Multi-platform release (GitHub Releases, GHCR, npm, crates.io, PyPI)
+├── apps/
+│   ├── phone/                    # Flutter softphone UI, PhoneSession, Android Gradle/manifest
+│   └── web/                      # Vercel-deployable landing page & interactive docs
 ├── deploy/
 │   ├── asterisk/                 # Docker Compose PBX, Asterisk configs, realtime SQLite schema & seeder
 │   └── remote-access/            # WireGuard, SIP TLS/SRTP notes, AES-256-CBC backup/restore scripts
@@ -211,6 +219,8 @@ The Flutter client ([`apps/phone`](apps/phone)) wraps registration, call-waiting
 │   └── DUAL_PROFILE.md           # Family PBX vs External SIP profile guide
 ├── packages/
 │   ├── linphone_flutter_plugin/  # Native Android Linphone SDK bridge (MethodChannel / EventChannel)
+│   ├── npm/                      # @jatinvaira/family-sip npm CLI wrapper for calld
+│   ├── pypi/                     # family-sip-cli PyPI launcher for calld
 │   └── sip_controller/           # Engine-agnostic SipController interface + Linphone/sip_ua engines
 ├── scripts/
 │   ├── run-android.sh            # adb reverse + debug APK build/install/launch helper
@@ -222,23 +232,19 @@ The Flutter client ([`apps/phone`](apps/phone)) wraps registration, call-waiting
 
 ## Quick Start
 
-### Install Published `calld` Packages
+### Install Published `calld` Packages & Binaries
 
-When release tags (`v*`) are published via [`.github/workflows/release.yml`](.github/workflows/release.yml), `calld` is distributed across:
+Published automatically from release tags (`v*`) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-```bash
-# npm
-npm install -g @jatinvaira/family-sip
+| Channel | Package / Image | Install Command |
+|---------|-----------------|-----------------|
+| **npm** | [`@jatinvaira/family-sip`](https://www.npmjs.com/package/@jatinvaira/family-sip) | `npm install -g @jatinvaira/family-sip` |
+| **PyPI** | [`family-sip-cli`](https://pypi.org/project/family-sip-cli/) | `pip install family-sip-cli` *(or `pipx` / `uvx`)* |
+| **crates.io** | [`family-sip-calld`](https://crates.io/crates/family-sip-calld) | `cargo install family-sip-calld` |
+| **GHCR Docker** | [`ghcr.io/jatinvaira/family-sip-calld`](https://github.com/jatinvaira/sip-ru/pkgs/container/family-sip-calld) | `docker pull ghcr.io/jatinvaira/family-sip-calld:latest` |
+| **GitHub Releases** | `calld` (Linux/Windows) + `family-sip-android.apk` | [Download from Releases](https://github.com/jatinvaira/sip-ru/releases) |
 
-# PyPI
-pip install family-sip-cli
-
-# crates.io
-cargo install family-sip-calld
-
-# GitHub Container Registry (Docker)
-docker pull ghcr.io/jatinvaira/family-sip-calld:latest
-```
+Both the npm and PyPI packages expose `calld` and `family-sip` commands (downloading the matching prebuilt release binary on Linux/Windows x64).
 
 ### 1. Start the Asterisk PBX (`deploy/asterisk`)
 

@@ -120,6 +120,21 @@ export function Footer() {
                   Setup Guides
                 </a>
               </li>
+              <li>
+                <a href="#download" className="hover:text-[#111318]">
+                  Install &amp; Packages
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`${REPO_URL}/releases`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#111318]"
+                >
+                  GitHub Releases
+                </a>
+              </li>
             </ul>
           </div>
         </div>
